@@ -1,0 +1,41 @@
+cached 1.mp4
+cached 2.mp4
+cached 3.mp4
+cached h00001.mp4
+cached h00002.mp4
+cached h00003.mp4
+cached h00004.mp4
+cached h00005.mp4
+cached h00006.mp4
+cached m00001.mp4
+cached m00002.mp4
+cached m00004.mp4
+cached n00001.mp4
+cached n00002.mp4
+cached n00003.mp4
+
+3 accident clips, 12 normal clips. Top 12 settings:
+missed 0/3  false alarms 2/12  {'moving': 0.6, 'decel_ratio': 0.3, 'min_age': 3, 'fresh_s': 2.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 0.6, 'decel_ratio': 0.3, 'min_age': 3, 'fresh_s': 4.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 0.6, 'decel_ratio': 0.3, 'min_age': 6, 'fresh_s': 2.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 0.6, 'decel_ratio': 0.3, 'min_age': 6, 'fresh_s': 4.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.0, 'decel_ratio': 0.3, 'min_age': 3, 'fresh_s': 2.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.0, 'decel_ratio': 0.3, 'min_age': 3, 'fresh_s': 4.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.0, 'decel_ratio': 0.3, 'min_age': 6, 'fresh_s': 2.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.0, 'decel_ratio': 0.3, 'min_age': 6, 'fresh_s': 4.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.5, 'decel_ratio': 0.3, 'min_age': 3, 'fresh_s': 2.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.5, 'decel_ratio': 0.3, 'min_age': 3, 'fresh_s': 4.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.5, 'decel_ratio': 0.3, 'min_age': 6, 'fresh_s': 2.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']
+missed 0/3  false alarms 2/12  {'moving': 1.5, 'decel_ratio': 0.3, 'min_age': 6, 'fresh_s': 4.0, 'hold_score': 0.5}
+      still alarming: ['h00003.mp4', 'm00004.mp4']

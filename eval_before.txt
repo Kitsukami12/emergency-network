@@ -1,0 +1,29 @@
+
+data/clips/accident: 3 clips
+
+data/clips/normal: 16 clips
+
+ACCIDENT clips
+  1.mp4                                    max score 0.90  RAISED at 3.6s, severity MEDIUM
+  2.mp4                                    max score 0.90  RAISED at 10.2s, severity MEDIUM
+  3.mp4                                    max score 0.90  RAISED at 3.2s, severity MEDIUM
+
+NORMAL clips
+  h00001.mp4                               max score 0.90  RAISED at 11.8s, severity MEDIUM
+  h00002.mp4                               max score 0.05  no incident
+  h00003.mp4                               max score 0.90  RAISED at 1.2s, severity HIGH
+  h00004.mp4                               max score 0.45  no incident
+  h00005.mp4                               max score 0.90  RAISED at 26.0s, severity HIGH
+  h00006.mp4                               max score 0.90  RAISED at 18.4s, severity HIGH
+  m00001.mp4                               max score 0.05  no incident
+  m00002.mp4                               max score 0.90  RAISED at 5.4s, severity MEDIUM
+  m00003.mp4                               max score 0.90  RAISED at 11.8s, severity MEDIUM
+  m00004.mp4                               max score 0.90  RAISED at 1.8s, severity MEDIUM
+  m00005.mp4                               max score 0.90  RAISED at 17.8s, severity CRITICAL
+  m00006.mp4                               max score 0.05  no incident
+  n00001.mp4                               max score 0.45  no incident
+  n00002.mp4                               max score 0.90  RAISED at 17.8s, severity CRITICAL
+  n00003.mp4                               max score 0.05  no incident
+  n00005.mp4                               max score 0.45  no incident
+
+Detected 3/3 accident clips; false alarms on 9/16 normal clips
