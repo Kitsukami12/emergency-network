@@ -261,12 +261,25 @@ def report_accident(report: AccidentReport, background: BackgroundTasks,
         if existing:                       # same camera, same ongoing incident: do not duplicate
             return existing
     if not report.frame_path and report.source != "camera":
-        pool = sorted(FRAMES_DIR.glob("demo_pool_*.jpg"))      # simulated incident: borrow a recorded frame
+        pool = sorted(FRAMES_DIR.glob("demo_pool_*.jpg"))
         if pool:
-            report = report.model_copy(update={
-                "frame_path": str(random.choice(pool)),
-                "description": ((report.description or "")
-                                + " [demo: replayed frame from a recorded accident clip]").strip()})
+            info_file = CLIPS_DIR / "pool_info.json"
+            info = json.loads(info_file.read_text()) if info_file.exists() else {}
+            usable = [f for f in pool if info.get(f.stem, {}).get("raised")] or pool
+            frame = random.choice(usable)
+            meta = info.get(frame.stem)
+            update = {"frame_path": str(frame),
+                      "description": ((report.description or "")
+                                      + " [demo: replayed recorded clip]").strip()}
+            if meta:
+                update.update(
+                    severity=meta["severity"],
+                    detection_confidence=meta["confidence"],
+                    vehicle_count=meta["vehicle_count"],
+                    people_count=meta["people_count"],
+                    description="Collision detected on recorded clip. "
+                                + "; ".join(meta["reasons"] or ["no risk factors found"]))
+            report = report.model_copy(update=update)
     weather = get_weather(loc.lat, loc.lon)
     road = road_type_at(loc.lat, loc.lon)
     accident = db.add_accident(report, weather=weather, road_type=road)

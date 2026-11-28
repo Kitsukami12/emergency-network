@@ -114,8 +114,8 @@ main[data-skin="on"] button:active { transform: translateY(1px); }
 .recharts-cartesian-grid line { stroke: #2A3746; }
 /* dark maps */
 .leaflet-container { background: #0F1620; font-family: var(--font-sans); }
-.leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.7);
+.osm-dark {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
 }
 
 .leaflet-bar { border: 1px solid #2A3746 !important; box-shadow: none !important; }
