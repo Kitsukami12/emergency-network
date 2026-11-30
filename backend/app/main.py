@@ -8,6 +8,7 @@ import base64
 
 from fastapi import Request
 from fastapi.responses import Response
+from fastapi.responses import RedirectResponse
 
 from fastapi.params import Header
 from dotenv import load_dotenv
@@ -24,6 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.core import db
+from app.core.auth import install_roles
 from app.core.config import (AMBULANCE_SEED, HOSPITALS_SEED, LAT_MAX, LAT_MIN,
                              LON_MAX, LON_MIN, ROOT)
 from app.core.enums import AccidentStatus, AmbulanceStatus
@@ -36,6 +38,8 @@ from app.services.routing import road_type_at
 from app.services.traffic import best_route
 from app.services.weather import get_weather as _get_weather
 import time as _time
+
+
 _WX = {}
 
 
@@ -94,6 +98,7 @@ async def require_login(request: Request, call_next):
             pass
     return Response("Login required", status_code=401,
                     headers={"WWW-Authenticate": 'Basic realm="Emergency Network"'})
+install_roles(app, DASHBOARD_PIN)
 app.mount("/frames", StaticFiles(directory=FRAMES_DIR), name="frames")
 CLIPS_DIR = ROOT / "results" / "clips"
 CLIPS_DIR.mkdir(parents=True, exist_ok=True)
@@ -219,7 +224,7 @@ def health():
 
 @app.get("/", include_in_schema=False)
 def home_page():
-    return FileResponse(ROOT / "dashboard" / "home.html")
+    return RedirectResponse("/map")
 
 
 @app.get("/map", include_in_schema=False)

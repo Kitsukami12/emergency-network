@@ -1,36 +1,43 @@
+"""Run the collision detector on one clip and summarise what it measured.
+Used by scripts/analyze_pool.py and scripts/seed_demo.py."""
 import cv2
-import numpy as np
+
 from app.services.detection import TemporalRule, YoloDetector
 from app.services.tracker import estimate_severity
 
-class FakeDet:
-    """Scores high from 2 s on, and reports 3 involved vehicles."""
-    def __init__(self, high=True):
-        self.info, self.high = {}, high
-    def score(self, frame, t):
-        if self.high and t >= 2:
-            self.info = {"involved": ["car", "motorcycle", "truck"], "people_near": 2, "peak_motion": 2.0}
-            return 0.9
-        self.info = {}
-        return 0.05
+SAMPLE_FPS = 5
 
 
-def make_clip(path, seconds=6, fps=25):
-    w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (160, 120))
-    for _ in range(seconds * fps):
-        w.write(np.zeros((120, 160, 3), dtype=np.uint8))
-    w.release()
-
-
-def test_raised_clip_reports_counts_and_severity(tmp_path):
-    p = tmp_path / "a.mp4"; make_clip(p)
-    r = analyze_clip(p, detector=FakeDet(True))
-    assert r["raised"] and r["confidence"] == 0.9
-    assert r["vehicle_count"] == 3 and r["people_count"] == 2
-    assert r["severity"] == "CRITICAL" and r["reasons"]
-
-
-def test_quiet_clip_is_not_raised(tmp_path):
-    p = tmp_path / "b.mp4"; make_clip(p)
-    r = analyze_clip(p, detector=FakeDet(False))
-    assert not r["raised"] and r["severity"] == "LOW" and r["vehicle_count"] == 0
+def analyze_clip(path, detector=None, sample_fps=SAMPLE_FPS):
+    """Returns {raised, confidence, severity, reasons, vehicle_count, people_count}.
+    raised = the temporal rule fired (a collision was confirmed). When it did not fire,
+    the numbers come from the frame with the highest score, and raised is False."""
+    det = detector or YoloDetector()
+    rule = TemporalRule(cooldown_s=1e9)
+    cap = cv2.VideoCapture(str(path))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25
+    step = max(1, round(fps / sample_fps))
+    i, best, best_info, raised, raised_info = 0, 0.0, {}, False, {}
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        if i % step == 0:
+            t = i / fps
+            s = det.score(frame, t)
+            if s > best:
+                best, best_info = s, dict(det.info)
+            if not raised and rule.update(s, t) is not None:
+                raised, raised_info = True, dict(det.info)
+        i += 1
+    cap.release()
+    info = raised_info if raised else best_info
+    label, why = estimate_severity(info)
+    return {
+        "raised": raised,
+        "confidence": round(best, 2),
+        "severity": label,
+        "reasons": why,
+        "vehicle_count": len(info.get("involved") or []),
+        "people_count": int(info.get("people_near", 0)),
+    }

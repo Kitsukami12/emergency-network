@@ -1,18 +1,18 @@
-"""Seed one demo incident per site in demo_sites.json, each with a browser-playable clip.
-The detector runs on each clip, so severity, confidence and counts are measured, not typed in.
-Usage (server running): PYTHONPATH=backend python scripts/seed_demo.py [--only demo-rajwada]
-Needs ffmpeg and the single-accident clips in data/clips/keep."""
+"""Seed one demo incident per site in demo_sites.json.
+Each site gets a pool clip where the detector confirmed a collision, with the severity,
+confidence and counts the detector measured on that exact clip.
+Run first:  python scripts/make_demo_pool.py --count 40
+            PYTHONPATH=backend python scripts/analyze_pool.py
+Then (server running, after pressing Reset in the dashboard):
+            python scripts/seed_demo.py [--only demo-rajwada]"""
 import argparse
 import json
 import os
-import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-
-from app.services.clipinfo import analyze_clip
 
 load_dotenv(".env")
 ap = argparse.ArgumentParser()
@@ -21,51 +21,42 @@ args = ap.parse_args()
 
 API = os.getenv("API_URL", "http://127.0.0.1:8000")
 HEADERS = {"X-API-Key": os.getenv("AGENT_API_KEY", "")}
-SRC = Path("data/clips/keep")
-FRAMES, CLIPS = Path("results/frames"), Path("results/clips")
-FRAMES.mkdir(parents=True, exist_ok=True)
-CLIPS.mkdir(parents=True, exist_ok=True)
+CLIPS, FRAMES = Path("results/clips"), Path("results/frames")
 
-
-def duration(p):
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                          "-of", "csv=p=0", str(p)], capture_output=True, text=True, check=True)
-    return float(out.stdout.strip())
-
+info_file = CLIPS / "pool_info.json"
+if not info_file.exists():
+    raise SystemExit("results/clips/pool_info.json not found. Run scripts/analyze_pool.py first.")
+info = json.loads(info_file.read_text())
+raised = [s for s, m in info.items() if m["raised"] and (CLIPS / f"{s}.mp4").exists()]
+RANK = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+by_sev = {r: sorted(k for k in raised if info[k]["severity"] == r) for r in RANK}
+good = []
+while any(by_sev.values()):          # take one clip per severity in turn
+    for r in RANK:
+        if by_sev[r]:
+            good.append(by_sev[r].pop(0))
+if not good:
+    raise SystemExit("No pool clip has a confirmed collision. Build a bigger pool: "
+                     "python scripts/make_demo_pool.py --count 60, then analyze_pool.py again.")
+print(f"{len(good)} of {len(info)} pool clips have a confirmed collision")
 
 sites = json.load(open("demo_sites.json"))
-pool = sorted(SRC.glob("*.mp4"))
-step = max(len(pool) // max(len(sites), 1), 1)
-
 for i, site in enumerate(sites):
     if args.only and site["id"] != args.only:
         continue
-    src = pool[(i * step + 3) % len(pool)]
-    stem = f"{site['id']}_{datetime.now():%Y%m%d_%H%M%S}"
-    clip, frame = CLIPS / f"{stem}.mp4", FRAMES / f"{stem}.jpg"
-    # H.264, no audio, faststart: plays in every browser, including Safari
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-t", "40",
-                    "-vf", "scale=-2:480", "-c:v", "libx264", "-preset", "veryfast",
-                    "-crf", "28", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart",
-                    str(clip)], check=True)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(duration(src) / 2),
-                    "-i", str(src), "-frames:v", "1", str(frame)], check=True)
-
-    meta = analyze_clip(clip)      # run the detector on the clip the dashboard will play
+    stem = good[i % len(good)]
+    meta = info[stem]
     body = {
         "location": {"lat": site["lat"], "lon": site["lon"]},
-        "severity": meta["severity"] if meta["raised"] else site["severity"],
+        "severity": meta["severity"],
         "source": "camera", "camera_id": site["id"],
         "detection_confidence": meta["confidence"],
-        "frame_path": str(frame),
+        "frame_path": str(FRAMES / f"{stem}.jpg"),     # the dashboard finds the clip from this name
         "vehicle_count": meta["vehicle_count"],
         "people_count": meta["people_count"],
         "detected_at": datetime.now(timezone.utc).isoformat(),
-        "description": (f"Recorded clip at {site['name']}. "
-                        + ("; ".join(meta["reasons"]) if meta["raised"]
-                           else "Detector found no collision; severity set by hand.")),
+        "description": f"Recorded clip at {site['name']}. " + "; ".join(meta["reasons"] or ["collision confirmed"]),
     }
     r = requests.post(f"{API}/accidents", json=body, headers=HEADERS, timeout=15)
-    tag = "collision" if meta["raised"] else "no collision found"
     print(f"{site['id']}: {r.status_code} {r.json().get('accident_id', r.text[:80])} "
-          f"({src.name}, {tag}, {meta['severity']})")
+          f"({stem}, {meta['severity']}, vehicles {meta['vehicle_count']}, people {meta['people_count']})")

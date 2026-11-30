@@ -46,3 +46,4 @@ before_*.png
 node_modules/
 frontend/dist/
 _scratch/
+data/users.json
