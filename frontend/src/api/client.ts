@@ -11,8 +11,13 @@ import type {
   Location,
 } from './types';
 import * as mock from './mock';
+import { authHeader, expireLogin } from '../auth';
 
 export const isMock = import.meta.env.VITE_USE_MOCK !== 'false';
+
+// A refused login or permission must not silently show mock data.
+const isAuthError = (err: unknown) =>
+  axios.isAxiosError(err) && [401, 403].includes(err.response?.status ?? 0);
 
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 
@@ -24,10 +29,18 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((cfg) => {
-  const pin = localStorage.getItem('emergency_pin');
-  if (pin) (cfg.headers as any).Authorization = 'Basic ' + btoa('operator:' + pin);
+  const header = authHeader().Authorization;
+  if (header) (cfg.headers as any).Authorization = header;
   return cfg;
 });
+
+api.interceptors.response.use(
+  (r) => r,
+  (err) => {
+    if (axios.isAxiosError(err) && err.response?.status === 401) expireLogin();
+    return Promise.reject(err);
+  }
+);
 
 // The backend returns flat lat/lon for hospitals, a [lat, lon] "route" list, and notification
 // details inside "payload". The UI expects the shapes in types.ts, so convert here.
@@ -58,6 +71,7 @@ export const fetchAccidents = async (): Promise<Accident[]> => {
     const res = await api.get<Accident[]>('/accidents');
     return res.data;
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend /accidents failed, falling back to mock:', err);
     return mock.fetchAccidents();
   }
@@ -70,6 +84,7 @@ export const fetchAmbulances = async (): Promise<Ambulance[]> => {
     const res = await api.get<Ambulance[]>('/ambulances');
     return res.data;
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend /ambulances failed, falling back to mock:', err);
     return mock.fetchAmbulances();
   }
@@ -82,6 +97,7 @@ export const fetchHospitals = async (): Promise<Hospital[]> => {
     const res = await api.get<any[]>('/hospitals');
     return res.data.map(adaptHospital);
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend /hospitals failed, falling back to mock:', err);
     return mock.fetchHospitals();
   }
@@ -96,6 +112,7 @@ export const fetchNotifications = async (hospitalId?: string): Promise<Notificat
     });
     return (res.data as any[]).map(adaptNotification);
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend /notifications failed, falling back to mock:', err);
     return mock.fetchNotifications(hospitalId);
   }
@@ -115,6 +132,7 @@ export const fetchRoute = async (from: Location, to: Location): Promise<RouteRes
     });
     return adaptRoute(res.data);
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend /route failed, falling back to mock:', err);
     return mock.fetchRoute(from, to);
   }
@@ -130,6 +148,7 @@ export const patchAccidentStatus = async (
     const res = await api.patch<Accident>(`/accidents/${id}/status`, { new_status: newStatus });
     return res.data;
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend patch status failed, using mock:', err);
     return mock.patchAccidentStatus(id, newStatus);
   }
@@ -142,6 +161,7 @@ export const advanceAccident = async (id: string): Promise<Accident> => {
     const res = await api.post<Accident>(`/accidents/${id}/advance`);
     return res.data;
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend advance failed, using mock:', err);
     return mock.advanceAccident(id);
   }
@@ -154,6 +174,7 @@ export const dispatch = async (strategy: string = 'hungarian') => {
     const res = await api.post('/dispatch', null, { params: { strategy } });
     return res.data;
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend dispatch failed, using mock:', err);
     return mock.dispatch(strategy);
   }
@@ -169,6 +190,7 @@ export const updateNotificationStatus = async (
     const res = await api.post(`/notifications/${nid}/status`, { status });
     return res.data;
   } catch (err) {
+    if (isAuthError(err)) throw err;
     console.warn('Real backend update notification failed, using mock:', err);
     return mock.updateNotificationStatus(nid, status);
   }

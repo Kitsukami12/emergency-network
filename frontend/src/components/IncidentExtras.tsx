@@ -4,9 +4,11 @@
 import { useQuery } from '@tanstack/react-query';
 import L from 'leaflet';
 import { Marker, Polyline, Popup } from 'react-leaflet';
+import { authHeader } from '../auth';
 
 const API = import.meta.env.VITE_API_BASE ?? '/api';
-const getJson = (path) => fetch(`${API}${path}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+const getJson = (path) =>
+  fetch(`${API}${path}`, { headers: authHeader() }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
 
 export const T = {
   ink: '#0F1620', panel: '#17212D', raised: '#1E2B3A', line: '#2A3746',
