@@ -24,13 +24,13 @@ const AUTH = 'Basic ' + Buffer.from('x:' + pin).toString('base64')
 export default defineConfig({
   server: {
     proxy: {
-      '/api': {
-  target: 'http://127.0.0.1:8000',
-  changeOrigin: true,
-  rewrite: (p) => p.replace(/^\/api/, ''),
-  headers: { Authorization: AUTH },     // <- new line
+  '/api': {
+    target: 'http://127.0.0.1:8000',
+    changeOrigin: true,
+    rewrite: (p) => p.replace(/^\/api/, ''),
+  },
 },
-      },
+
     },
   },
 );

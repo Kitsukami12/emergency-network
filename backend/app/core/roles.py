@@ -11,7 +11,6 @@ _VIEW = [
     ("GET", r"^/accidents/[^/]+(/media)?$"),
     ("GET", r"^/(frames|clips)/[^/]+$"),
 ]
-
 RULES = {
     # admin: everything (handled in allowed())
     "responder": _VIEW + [

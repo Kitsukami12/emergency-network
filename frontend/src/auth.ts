@@ -9,6 +9,7 @@ export type Me = {
   role: 'admin' | 'responder' | 'hospital';
   hospital_id: string | null;
   hospital: string | null;
+  ambulance_id: string | null;
 };
 
 export const authHeader = (): Record<string, string> => {

@@ -1,17 +1,27 @@
+
 // src/components/AppChrome.tsx
-// Top command bar + bottom status bar for every console screen.
+// Role-aware top command bar + bottom status bar.
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { getMe } from '../auth';
 import { colors, fonts } from '../theme';
 
-const tabs = [
-  { to: '/command', label: 'Command Center' },
-  { to: '/camera', label: 'Camera & Detection' },
-  { to: '/hospital', label: 'Hospital Portal' },
-  { to: '/simulation', label: 'Simulation Lab' },
-  { to: '/analytics', label: 'Analytics' },
-];
+const tabsByRole = {
+  admin: [
+    { to: '/command', label: 'Command Center' },
+    { to: '/camera', label: 'Camera & Detection' },
+    { to: '/hospital', label: 'Hospital Portal' },
+    { to: '/simulation', label: 'Simulation Lab' },
+    { to: '/analytics', label: 'Analytics' },
+  ],
+  hospital: [
+    { to: '/hospital', label: 'Hospital Portal' },
+  ],
+  responder: [
+    { to: '/responder', label: 'Responder Dashboard' },
+  ],
+};
 
 function tab(isActive: boolean): CSSProperties {
   return {
@@ -50,6 +60,15 @@ export function Logo({ size = 28 }: { size?: number }) {
 }
 
 export function TopBar() {
+  const me = getMe();
+  const tabs = me ? tabsByRole[me.role] ?? [] : [];
+
+  const roleLabel = {
+    admin: 'Dispatcher',
+    hospital: 'Hospital',
+    responder: 'Responder',
+  }[me?.role ?? 'admin'];
+
   return (
     <header
       style={{
@@ -67,21 +86,54 @@ export function TopBar() {
       <Link
         to="/"
         title="Back to home"
-        style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: colors.text, paddingRight: 12 }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          textDecoration: 'none',
+          color: colors.text,
+          paddingRight: 12,
+        }}
       >
         <Logo />
         <span style={{ fontWeight: 700, fontSize: 15 }}>ER Network</span>
       </Link>
 
-      <nav className="tabs-scroll" aria-label="Main navigation" style={{ display: 'flex', alignItems: 'stretch', overflowX: 'auto', flex: 1, minWidth: 0 }}>
+      <nav
+        className="tabs-scroll"
+        aria-label="Main navigation"
+        style={{
+          display: 'flex',
+          alignItems: 'stretch',
+          overflowX: 'auto',
+          flex: 1,
+          minWidth: 0,
+        }}
+      >
         {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} className="tab-link" style={({ isActive }) => tab(isActive)}>
+          <NavLink
+            key={t.to}
+            to={t.to}
+            className="tab-link"
+            style={({ isActive }) => tab(isActive)}
+          >
             {t.label}
           </NavLink>
         ))}
       </nav>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span
+          className="hidden md:block"
+          style={{
+            fontSize: 12,
+            color: colors.muted,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {me?.name} · {roleLabel}
+        </span>
+
         <div
           className="hidden md:flex"
           style={{
@@ -96,23 +148,17 @@ export function TopBar() {
             color: colors.text,
           }}
         >
-          <span style={{ width: 7, height: 7, borderRadius: 999, background: colors.low }} className="animate-pulse" />
+          <span
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 999,
+              background: colors.low,
+            }}
+            className="animate-pulse"
+          />
           live
         </div>
-        <Link
-          to="/login"
-          style={{
-            padding: '6px 12px',
-            borderRadius: 6,
-            border: `1px solid ${colors.border}`,
-            color: colors.text,
-            fontSize: 13,
-            textDecoration: 'none',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Operator login
-        </Link>
       </div>
     </header>
   );
@@ -122,7 +168,11 @@ export function StatusBar() {
   const [now, setNow] = useState('');
 
   useEffect(() => {
-    const tick = () => setNow(new Date().toLocaleTimeString('en-GB', { hour12: false }) + ' IST');
+    const tick = () =>
+      setNow(
+        new Date().toLocaleTimeString('en-GB', { hour12: false }) + ' IST'
+      );
+
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);

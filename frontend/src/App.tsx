@@ -1,4 +1,4 @@
-// src/App.tsx
+
 import type { ReactNode } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { TopBar, StatusBar } from './components/AppChrome';
@@ -8,41 +8,154 @@ import CameraDetection from './pages/CameraDetection';
 import HospitalPortal from './pages/HospitalPortal';
 import SimulationLab from './pages/SimulationLab';
 import Analytics from './pages/Analytics';
-import Login from './pages/Login';
+import ResponderDashboard from './pages/ResponderDashboard';
+import { getMe } from './auth';
+import { isMock } from './api/client';
 import { colors } from './theme';
 
-// Console screens share the top bar and status bar.
+type Role = 'admin' | 'hospital' | 'responder';
+
+const dashboardByRole: Record<Role, string> = {
+  admin: '/command',
+  hospital: '/hospital',
+  responder: '/responder',
+};
+
+function RoleRoute({
+  roles,
+  children,
+}: {
+  roles: Role[];
+  children: ReactNode;
+}) {
+  // Preserve unrestricted navigation in demo/mock mode.
+  if (isMock) return children;
+
+  const me = getMe();
+
+  if (!me) return <Navigate to="/" replace />;
+
+  if (!roles.includes(me.role)) {
+    return (
+      <Navigate
+        to={dashboardByRole[me.role] ?? '/'}
+        replace
+      />
+    );
+  }
+
+  return children;
+}
+
 function Console() {
   const { pathname } = useLocation();
   const isCommand = pathname.startsWith('/command');
 
+  const me = getMe();
+  const defaultRoute = me
+    ? dashboardByRole[me.role]
+    : '/command';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: colors.background, color: colors.text }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100vh',
+        background: colors.background,
+        color: colors.text,
+      }}
+    >
       <TopBar />
+
       <main
         data-skin={isCommand ? 'off' : 'on'}
-        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: isCommand ? 16 : 24 }}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflow: 'auto',
+          padding: isCommand ? 16 : 24,
+        }}
       >
         <Routes>
-          <Route path="/command" element={<CommandCenter />} />
-          <Route path="/camera" element={<CameraDetection />} />
-          <Route path="/hospital" element={<HospitalPortal />} />
-          <Route path="/simulation" element={<SimulationLab />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="/command"
+            element={
+              <RoleRoute roles={['admin']}>
+                <CommandCenter />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/camera"
+            element={
+              <RoleRoute roles={['admin']}>
+                <CameraDetection />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/hospital"
+            element={
+              <RoleRoute roles={['admin', 'hospital']}>
+                <HospitalPortal />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/simulation"
+            element={
+              <RoleRoute roles={['admin']}>
+                <SimulationLab />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/analytics"
+            element={
+              <RoleRoute roles={['admin']}>
+                <Analytics />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="/responder"
+            element={
+              <RoleRoute roles={['responder']}>
+                <ResponderDashboard />
+              </RoleRoute>
+            }
+          />
+
+          <Route
+            path="*"
+            element={<Navigate to={defaultRoute} replace />}
+          />
         </Routes>
       </main>
+
       <StatusBar />
     </div>
   );
 }
 
-// Login and Home sit outside the console chrome.
 function Standalone({ children }: { children: ReactNode }) {
   return (
     <main
       data-skin="on"
-      style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, background: colors.background, color: colors.text }}
+      style={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        padding: 24,
+        background: colors.background,
+        color: colors.text,
+      }}
     >
       {children}
     </main>
@@ -53,7 +166,7 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/login" element={<Standalone><Login /></Standalone>} />
+      <Route path="/login" element={<Navigate to="/" replace />} />
       <Route path="/*" element={<Console />} />
     </Routes>
   );

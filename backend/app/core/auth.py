@@ -18,6 +18,7 @@ from pathlib import Path
 from app.core import scope
 from app.core.config import ROOT
 from app.core.roles import ROLES, SCOPED, allowed
+from app.core import db
 
 USERS_FILE = Path(os.getenv("USERS_FILE", ROOT / "data" / "users.json"))
 NAME_RE = re.compile(r"^[a-z0-9_.-]{2,32}$")
@@ -56,8 +57,11 @@ def _save(users: dict) -> None:
     os.chmod(USERS_FILE, 0o600)
 
 
-def add_user(name: str, password: str, role: str, hospital_id: str | None = None,
-             hospital: str | None = None, replace: bool = False):
+def add_user(name: str, password: str, role: str,
+             hospital_id: str | None = None,
+             hospital: str | None = None,
+             ambulance_id: str | None = None,
+             replace: bool = False):
     name = name.strip().lower()
     if not NAME_RE.match(name):
         raise ValueError("username: 2-32 characters, letters, digits, . _ -")
@@ -70,9 +74,16 @@ def add_user(name: str, password: str, role: str, hospital_id: str | None = None
     users = load_users()
     if name in users and not replace:
         raise ValueError(f"user '{name}' already exists")
+    if role == "responder" and not ambulance_id:
+        raise ValueError("a responder must be linked to an ambulance")
     scoped = role in SCOPED
-    users[name] = {"role": role, "hospital_id": hospital_id if scoped else None,
-                   "hospital": hospital if scoped else None, "hash": hash_password(password)}
+    users[name] = {
+    "role": role,
+    "hospital_id": hospital_id if scoped else None,
+    "hospital": hospital if scoped else None,
+    "ambulance_id": ambulance_id if role == "responder" else None,
+    "hash": hash_password(password),
+}
     _save(users)
 
 
@@ -87,6 +98,24 @@ def set_hospital(name: str, hospital_id: str, hospital: str) -> bool:
     _save(users)
     return True
 
+def set_ambulance(name: str, ambulance_id: str) -> bool:
+    users = load_users()
+    rec = users.get(name.strip().lower())
+
+    if rec is None:
+        return False
+
+    if rec["role"] != "responder":
+        raise ValueError("only responder accounts can be linked to an ambulance")
+
+    if not any(a.ambulance_id == ambulance_id for a in __import__(
+        "app.core.db", fromlist=["list_ambulances"]
+    ).list_ambulances()):
+        raise ValueError(f"unknown ambulance: {ambulance_id}")
+
+    rec["ambulance_id"] = ambulance_id
+    _save(users)
+    return True
 
 def remove_user(name: str) -> bool:
     users = load_users()
@@ -128,8 +157,13 @@ def authenticate(header: str | None):
         _fails[name] = recent + [now]
         return None
     _fails.pop(name, None)
-    user = {"name": name, "role": rec["role"],
-            "hospital_id": rec.get("hospital_id"), "hospital": rec.get("hospital")}
+    user = {
+    "name": name,
+    "role": rec["role"],
+    "hospital_id": rec.get("hospital_id"),
+    "hospital": rec.get("hospital"),
+    "ambulance_id": rec.get("ambulance_id"),
+}
     _cache[key] = (now + CACHE_TTL_S, _mtime(), user)
     return user
 
