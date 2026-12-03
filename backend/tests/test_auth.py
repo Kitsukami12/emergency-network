@@ -41,16 +41,16 @@ def test_hospital_and_responder_must_belong_to_a_hospital():
         auth.add_user("riya", "ambulance-pw1", "responder")
     with pytest.raises(ValueError):
         auth.add_user("medanta", "hospital-pw12", "hospital")
-    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta")
+    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta", "A1")
     auth.add_user("root", "admin-password1", "admin", "H1", "Medanta")     # admin ignores affiliation
     users = auth.load_users()
     assert users["riya"]["hospital_id"] == "H1" and users["root"]["hospital_id"] is None
 
 
 def test_authenticate_returns_the_affiliation():
-    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta")
+    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta", "A1")
     u = auth.authenticate(basic("riya", "ambulance-pw1"))
-    assert u == {"name": "riya", "role": "responder", "hospital_id": "H1", "hospital": "Medanta"}
+    assert u == {"name": "riya", "role": "responder", "hospital_id": "H1", "hospital": "Medanta", "ambulance_id": "A1"}
     assert auth.authenticate(basic("riya", "nope")) is None
     assert auth.authenticate(basic("ghost", "ambulance-pw1")) is None
     assert auth.authenticate(None) is None and auth.authenticate("Bearer abc") is None
@@ -67,7 +67,7 @@ def test_old_style_record_without_hospital_id_still_logs_in_but_is_unlinked():
 
 
 def test_set_hospital_moves_a_login_and_refuses_admins():
-    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta")
+    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta", "A1")
     auth.add_user("root", "admin-password1", "admin")
     assert auth.set_hospital("riya", "H2", "Bafna")
     assert auth.authenticate(basic("riya", "ambulance-pw1"))["hospital_id"] == "H2"   # cache refreshed
@@ -77,14 +77,14 @@ def test_set_hospital_moves_a_login_and_refuses_admins():
 
 
 def test_lockout_after_repeated_failures():
-    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta")
+    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta", "A1")
     for _ in range(auth.MAX_FAILS):
         auth.authenticate(basic("riya", "bad"))
     assert auth.authenticate(basic("riya", "ambulance-pw1")) is None
 
 
 def test_removed_user_stops_working():
-    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta")
+    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta", "A1")
     h = basic("riya", "ambulance-pw1")
     assert auth.authenticate(h)
     auth.remove_user("riya")

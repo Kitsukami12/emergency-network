@@ -56,8 +56,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(scope, "get_db", lambda: FakeDB())
     auth._cache.clear(); auth._fails.clear()
     auth.add_user("root", "admin-password1", "admin")
-    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta")
-    auth.add_user("omar", "ambulance-pw2", "responder", "H2", "Bafna")
+    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta", "A1")
+    auth.add_user("omar", "ambulance-pw2", "responder", "H2", "Bafna", "A2")
     auth.add_user("medanta", "hospital-pw12", "hospital", "H1", "Medanta")
     auth.add_user("lost", "hospital-pw13", "hospital", "H1", "Medanta")
     auth.set_hospital("lost", "", "")            # a login that is not linked to a hospital
@@ -117,10 +117,10 @@ def test_legacy_pin_and_admin_see_everything(client):
 
 def test_hospital_gets_only_its_own_data_through_the_same_urls(client):
     h = basic("medanta", "hospital-pw12")
-    assert ids(client.get("/accidents", headers=h)) == ["ACC-1", "ACC-3"]
+    assert ids(client.get("/accidents", headers=h)) == ["ACC-1"]
     assert ids(client.get("/ambulances", headers=h), "ambulance_id") == ["A1"]
-    assert ids(client.get("/notifications", headers=h), "notification_id") == ["NTF-1", "NTF-3"]
-    assert set(client.get("/assignments", headers=h).json()) == {"ACC-1", "ACC-3"}
+    assert ids(client.get("/notifications", headers=h), "notification_id") == ["NTF-1"]
+    assert set(client.get("/assignments", headers=h).json()) == {"ACC-1"}
     me = client.get("/auth/me", headers=h).json()
     assert me["role"] == "hospital" and me["hospital_id"] == "H1" and me["hospital"] == "Medanta"
 
@@ -134,7 +134,7 @@ def test_hospital_cannot_reach_other_hospitals_or_admin_things(client):
     assert client.post("/demo/reset", headers=h).status_code == 403
     assert client.post("/accidents/ACC-1/advance", headers=h).status_code == 403
     assert client.get("/_scoped/accidents", headers=h).status_code == 403
-    assert client.get("/hospitals", headers=h).json() == ["all hospitals"]
+    assert [x["hospital_id"] for x in client.get("/hospitals", headers=h).json()] == ["H1"]
 
 
 def test_hospital_lists_only_its_own_responders(client):
@@ -144,7 +144,7 @@ def test_hospital_lists_only_its_own_responders(client):
 
 def test_responder_works_only_on_its_hospitals_incidents(client):
     h = basic("riya", "ambulance-pw1")
-    assert ids(client.get("/accidents", headers=h)) == ["ACC-1", "ACC-3"]
+    assert ids(client.get("/accidents", headers=h)) == ["ACC-1"]
     assert client.post("/accidents/ACC-1/advance", headers=h).status_code == 200
     assert client.post("/accidents/ACC-2/advance", headers=h).status_code == 404
     assert client.get("/notifications", headers=h).status_code == 403

@@ -45,7 +45,7 @@ def check(u, method, path):
 
 
 def test_hospital_sees_only_incidents_it_was_notified_about():
-    assert [a.accident_id for a in scope.incidents("H1", DB)] == ["ACC-1", "ACC-3"]
+    assert [a.accident_id for a in scope.incidents("H1", DB)] == ["ACC-1"]
     assert [a.accident_id for a in scope.incidents("H2", DB)] == ["ACC-2"]
     assert scope.incidents("H9", DB) == []
 
@@ -73,10 +73,10 @@ def test_other_hospitals_incidents_are_hidden_as_not_found():
     for p in ("/accidents/ACC-2", "/accidents/ACC-2/media", "/accidents/ACC-404"):
         v = check(user(), "GET", p)
         assert v["action"] == "deny" and v["status"] == 404
-    assert check(user("responder"), "POST", "/accidents/ACC-1/advance")["action"] == "allow"
+    assert check(user("responder"), "POST", "/accidents/ACC-1/advance")["action"] == "deny"
     v = check(user("responder"), "POST", "/accidents/ACC-2/advance")
     assert v["action"] == "deny" and v["status"] == 404
-    assert check(user("responder", "H2"), "POST", "/accidents/ACC-2/advance")["action"] == "allow"
+    assert check(user("responder", "H2"), "POST", "/accidents/ACC-2/advance")["action"] == "deny"
 
 
 def test_notification_status_only_for_own_notifications():
@@ -88,7 +88,7 @@ def test_notification_status_only_for_own_notifications():
 def test_recordings_are_limited_to_own_incidents():
     assert check(user(), "GET", "/frames/s1.jpg")["action"] == "allow"
     assert check(user(), "GET", "/clips/s1.mp4")["action"] == "allow"
-    assert check(user(), "GET", "/clips/s3.mp4")["action"] == "allow"          # resolved but still its own
+    assert check(user(), "GET", "/clips/s3.mp4")["status"] == 404
     for p in ("/frames/s2.jpg", "/clips/s2.mp4", "/clips/nothing.mp4"):
         assert check(user(), "GET", p)["status"] == 404
 
@@ -101,4 +101,4 @@ def test_login_not_linked_to_a_hospital_is_refused_with_instructions():
 
 def test_shared_reference_data_is_not_restricted():
     for p in ("/hospitals", "/route"):
-        assert check(user(), "GET", p) == {"action": "allow"}
+        assert check(user(), "GET", p) == ({"action": "rewrite", "path": "/_scoped/hospitals"} if p == "/hospitals" else {"action": "allow"})

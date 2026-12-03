@@ -49,7 +49,13 @@ def world(monkeypatch, tmp_path):
 
 
 def req(role="hospital", hid="H1"):
-    user = {"name": "u", "role": role, "hospital_id": hid, "hospital": "x"} if role else None
+    user = {
+        "name": "u",
+        "role": role,
+        "hospital_id": hid,
+        "hospital": "x",
+        "ambulance_id": "A1" if hid == "H1" else "A2",
+    } if role else None
     return SimpleNamespace(state=SimpleNamespace(user=user))
 
 
@@ -62,9 +68,9 @@ def status_of(fn, *a):
 
 
 def test_scoped_lists_contain_only_this_hospitals_data():
-    assert [a.accident_id for a in scoped.accidents(req())] == ["ACC-1", "ACC-3"]
+    assert [a.accident_id for a in scoped.accidents(req())] == ["ACC-1"]
     assert [m.ambulance_id for m in scoped.ambulances(req())] == ["A1"]
-    assert [n["notification_id"] for n in scoped.notifications(req())] == ["NTF-1", "NTF-3"]
+    assert [n["notification_id"] for n in scoped.notifications(req())] == ["NTF-1"]
     assert [a.accident_id for a in scoped.accidents(req("responder", "H2"))] == ["ACC-2"]
 
 
@@ -80,7 +86,7 @@ def test_assignments_map_only_this_hospitals_incidents():
             self.notes = notes
     scope.get_db = lambda: Seeded()
     out = scoped.assignments(req())
-    assert set(out) == {"ACC-1", "ACC-3"}
+    assert set(out) == {"ACC-1"}
     assert out["ACC-1"]["hospital"] == "Medanta" and out["ACC-1"]["scene_to_hospital_min"] == 3.1
 
 
@@ -91,8 +97,8 @@ def test_only_scoped_logins_linked_to_a_hospital_may_call_these():
 
 
 def test_hospital_lists_only_its_own_responders_without_hashes():
-    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta")
-    auth.add_user("omar", "ambulance-pw2", "responder", "H2", "Bafna")
+    auth.add_user("riya", "ambulance-pw1", "responder", "H1", "Medanta", "A1")
+    auth.add_user("omar", "ambulance-pw2", "responder", "H2", "Bafna", "A2")
     auth.add_user("medanta", "hospital-pw12", "hospital", "H1", "Medanta")
     out = scoped.my_responders(req("hospital", "H1"))
     assert out == [{"name": "riya"}]
